@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XML Benchmark — Cross-Language Performance Report</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+  :root {
+    --bg-deep: #06080d;
+    --bg-surface: #0c1018;
+    --bg-card: #111722;
+    --bg-card-hover: #161e2c;
+    --border: #1c2536;
+    --border-glow: #00e5c830;
+    --text-primary: #e8ecf4;
+    --text-secondary: #7a8ba8;
+    --text-muted: #4a5976;
+    --accent: #00e5c8;
+    --accent-dim: #00e5c820;
+    --accent-mid: #00e5c850;
+    --hot: #ff3c6f;
+    --hot-dim: #ff3c6f20;
+    --warm: #ffb340;
+    --warm-dim: #ffb34020;
+    --cool: #5b7fff;
+    --cool-dim: #5b7fff20;
+    --rank-1: #00e5c8;
+    --rank-2: #5b7fff;
+    --rank-3: #ffb340;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'Instrument Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.15;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -40%;
+    left: -20%;
+    width: 80%;
+    height: 80%;
+    background: radial-gradient(ellipse, var(--accent-dim) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  header {
+    padding: 4rem 0 3rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 3rem;
+  }
+
+  .header-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .header-eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 32px;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 7vw, 5.5rem);
+    letter-spacing: 0.04em;
+    line-height: 0.95;
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .header-meta {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+    margin-top: 1.5rem;
+  }
+
+  .meta-item {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .meta-item strong { color: var(--text-secondary); }
+
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 3rem;
+  }
+
+  .stat-cell {
+    background: var(--bg-card);
+    padding: 1.5rem 1.75rem;
+    transition: background 0.2s;
+  }
+
+  .stat-cell:hover { background: var(--bg-card-hover); }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+    line-height: 1;
+  }
+
+  .stat-value .unit {
+    font-size: 0.5em;
+    color: var(--text-muted);
+    margin-left: 0.15em;
+  }
+
+  .stat-detail {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--accent);
+    margin-top: 0.35rem;
+  }
+
+  section { margin-bottom: 4rem; }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-number {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--accent);
+    opacity: 0.5;
+  }
+
+  h2 {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    letter-spacing: 0.06em;
+    color: var(--text-primary);
+  }
+
+  .section-tag {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.75rem;
+    border-radius: 3px;
+    margin-left: auto;
+  }
+
+  .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(620px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .chart-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1.75rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .chart-card:hover { border-color: var(--border-glow); }
+
+  .chart-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .chart-card:hover::before { opacity: 1; }
+
+  .chart-title {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+  }
+
+  .chart-subtitle {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-bottom: 1.25rem;
+  }
+
+  .chart-wrap { position: relative; height: 320px; }
+
+  .filter-bar {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+
+  .pill {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .pill:hover { border-color: var(--accent); color: var(--accent); }
+  .pill.active { background: var(--accent-dim); border-color: var(--accent-mid); color: var(--accent); }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--bg-card);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-surface);
+    padding: 1rem 1.25rem;
+    text-align: left;
+    font-weight: 500;
+    color: var(--text-muted);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+
+  thead th:hover { color: var(--accent); }
+  thead th.sorted-asc::after { content: ' \25B2'; color: var(--accent); }
+  thead th.sorted-desc::after { content: ' \25BC'; color: var(--accent); }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg-card-hover); }
+
+  td {
+    padding: 0.85rem 1.25rem;
+    white-space: nowrap;
+    color: var(--text-secondary);
+  }
+
+  td:first-child { color: var(--text-primary); font-weight: 500; }
+
+  .lang-badge {
+    display: inline-block;
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.55rem;
+    border-radius: 4px;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+  }
+
+  .lang-cpp { background: var(--cool-dim); color: var(--cool); }
+  .lang-java { background: var(--hot-dim); color: var(--hot); }
+  .lang-python { background: var(--warm-dim); color: var(--warm); }
+  .lang-rust { background: #ff6e4020; color: #ff6e40; }
+  .lang-csharp { background: #b47eff20; color: #b47eff; }
+  .lang-go { background: #00d1b220; color: #00d1b2; }
+  .lang-js { background: #ffe04020; color: #ffe040; }
+
+  .rank-medal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 0.65rem;
+    font-weight: 700;
+    margin-right: 0.5rem;
+  }
+
+  .rank-1 { background: var(--rank-1); color: var(--bg-deep); }
+  .rank-2 { background: var(--rank-2); color: var(--bg-deep); }
+  .rank-3 { background: var(--rank-3); color: var(--bg-deep); }
+
+  .bar-cell { position: relative; min-width: 180px; }
+
+  .bar-bg {
+    position: absolute;
+    left: 0; top: 50%;
+    transform: translateY(-50%);
+    height: 6px;
+    border-radius: 3px;
+    opacity: 0.35;
+    transition: width 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .bar-value { position: relative; z-index: 1; }
+
+  .podium {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 3rem;
+    padding: 2rem 0;
+  }
+
+  .podium-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .podium-name {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    margin-bottom: 0.35rem;
+  }
+
+  .podium-speed {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .podium-bar {
+    width: 120px;
+    border-radius: 6px 6px 0 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 1rem;
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    color: var(--bg-deep);
+  }
+
+  .podium-1st .podium-bar { height: 160px; background: var(--rank-1); }
+  .podium-2nd .podium-bar { height: 120px; background: var(--rank-2); }
+  .podium-3rd .podium-bar { height: 80px; background: var(--rank-3); }
+
+  .score-explainer {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 1.5rem 2rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1.8;
+    color: var(--text-muted);
+  }
+
+  .score-explainer strong { color: var(--text-secondary); }
+
+  .score-explainer .formula {
+    display: flex;
+    justify-content: center;
+    margin: 1rem 0;
+    padding: 1rem 1.5rem;
+    background: var(--bg-surface);
+    border-left: 2px solid var(--accent);
+    border-radius: 2px;
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    overflow-x: auto;
+  }
+
+  .score-explainer .katex { color: var(--text-primary); }
+
+  .score-weights {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+  }
+
+  .score-weights span {
+    color: var(--text-secondary);
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2.5rem 0;
+    margin-top: 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  footer p {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-in { opacity: 0; animation: fadeUp 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards; }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+
+  @media (max-width: 700px) {
+    .chart-grid { grid-template-columns: 1fr; }
+    .podium { flex-direction: row; flex-wrap: wrap; }
+    .podium-bar { width: 80px; }
+    h1 { font-size: 2.5rem; }
+    .container { padding: 0 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header class="animate-in">
+    <div class="header-eyebrow">Cross-Language Performance Report</div>
+    <h1>XML <span>BENCHMARK</span></h1>
+    <div class="header-meta" id="header-meta"></div>
+  </header>
+
+  <div class="stats-strip animate-in delay-1" id="stats-strip"></div>
+
+  <section class="animate-in delay-2">
+    <div class="section-header">
+      <span class="section-number">01</span>
+      <h2>FASTEST OVERALL</h2>
+      <span class="section-tag">Aggregate Score</span>
+    </div>
+    <div class="podium" id="podium"></div>
+    <div class="score-explainer" id="score-explainer"></div>
+  </section>
+
+  <section class="animate-in delay-3">
+    <div class="section-header">
+      <span class="section-number">02</span>
+      <h2>DOM PARSE</h2>
+      <span class="section-tag">Time &amp; Throughput</span>
+    </div>
+    <div class="filter-bar" id="size-filters"></div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">Parse Time by Library</div>
+        <div class="chart-subtitle">Lower is better &middot; Median of N runs</div>
+        <div class="chart-wrap"><canvas id="chart-parse-time"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Throughput</div>
+        <div class="chart-subtitle">Higher is better &middot; MB/s</div>
+        <div class="chart-wrap"><canvas id="chart-throughput"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-header">
+      <span class="section-number">03</span>
+      <h2>RESOURCE USAGE</h2>
+      <span class="section-tag">Memory &amp; CPU</span>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">Peak RSS Memory</div>
+        <div class="chart-subtitle">Lower is better &middot; MB</div>
+        <div class="chart-wrap"><canvas id="chart-memory"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">CPU Time</div>
+        <div class="chart-subtitle">User + System &middot; ms</div>
+        <div class="chart-wrap"><canvas id="chart-cpu"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-header">
+      <span class="section-number">04</span>
+      <h2>FULL RESULTS</h2>
+      <span class="section-tag">All metrics</span>
+    </div>
+    <div class="filter-bar" id="op-filters"></div>
+    <div class="table-wrap">
+      <table id="results-table">
+        <thead>
+          <tr>
+            <th data-sort="rank">#</th>
+            <th data-sort="library">Library</th>
+            <th data-sort="language">Language</th>
+            <th data-sort="time">Time (ms)</th>
+            <th data-sort="throughput">Throughput</th>
+            <th data-sort="memory">Peak RSS (MB)</th>
+            <th data-sort="cpu">CPU (ms)</th>
+          </tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <p>XML Benchmark Suite &middot; <a href="https://github.com/bemayer/xml-benchmark">View on GitHub</a></p>
+    <p>Automated via GitHub Actions &middot; Runs 1st of each month</p>
+  </footer>
+
+</div>
+
+<script>
+// ===================================================================
+// BENCHMARK DATA — Injected by report_generator.py
+// ===================================================================
+const BENCHMARK_DATA = {
+  "meta": {
+    "date": "2026-12-01T15:05:54.965412+00:00",
+    "runner": "ubuntu-latest / GitHub Actions",
+    "lib_count": 14,
+    "op_count": 4
+  },
+  "sizes": [
+    "1KB",
+    "100KB",
+    "1MB",
+    "10MB",
+    "100MB"
+  ],
+  "operations": [
+    "DOM Parse",
+    "SAX/Stream",
+    "XPath Query",
+    "Serialize"
+  ],
+  "libraries": [
+    {
+      "name": "pugixml",
+      "lang": "C++",
+      "langClass": "cpp"
+    },
+    {
+      "name": "RapidXML",
+      "lang": "C++",
+      "langClass": "cpp"
+    },
+    {
+      "name": "Expat",
+      "lang": "C++",
+      "langClass": "cpp"
+    },
+    {
+      "name": "libxml2",
+      "lang": "C++",
+      "langClass": "cpp"
+    },
+    {
+      "name": "VTD-XML",
+      "lang": "Java",
+      "langClass": "java"
+    },
+    {
+      "name": "Xerces",
+      "lang": "Java",
+      "langClass": "java"
+    },
+    {
+      "name": "Woodstox",
+      "lang": "Java",
+      "langClass": "java"
+    },
+    {
+      "name": "lxml",
+      "lang": "Python",
+      "langClass": "python"
+    },
+    {
+      "name": "cElementTree",
+      "lang": "Python",
+      "langClass": "python"
+    },
+    {
+      "name": "quick-xml",
+      "lang": "Rust",
+      "langClass": "rust"
+    },
+    {
+      "name": "roxmltree",
+      "lang": "Rust",
+      "langClass": "rust"
+    },
+    {
+      "name": "System.Xml",
+      "lang": "C#",
+      "langClass": "csharp"
+    },
+    {
+      "name": "encoding/xml",
+      "lang": "Go",
+      "langClass": "go"
+    },
+    {
+      "name": "fast-xml-parser",
+      "lang": "JS",
+      "langClass": "js"
+    }
+  ],
+  "results": {
+    "DOM Parse": {
+      "100KB": [
+        {
+          "library": "quick-xml",
+          "time_ms": 0.346,
+          "throughput_mbs": 8237.6,
+          "memory_mb": 4.7,
+          "cpu_ms": 5.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 0.655,
+          "throughput_mbs": 149.2,
+          "memory_mb": 18.4,
+          "cpu_ms": 90.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 0.998,
+          "throughput_mbs": 2861.5,
+          "memory_mb": 11.9,
+          "cpu_ms": 50.0
+        },
+        {
+          "library": "pugixml",
+          "time_ms": 1.431,
+          "throughput_mbs": 1994.6,
+          "memory_mb": 9.6,
+          "cpu_ms": 10.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 2.081,
+          "throughput_mbs": 1371.9,
+          "memory_mb": 12.2,
+          "cpu_ms": 10.0
+        },
+        {
+          "library": "roxmltree",
+          "time_ms": 3.234,
+          "throughput_mbs": 882.7,
+          "memory_mb": 6.4,
+          "cpu_ms": 25.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 3.75,
+          "throughput_mbs": 26.1,
+          "memory_mb": 96.7,
+          "cpu_ms": 580.0
+        },
+        {
+          "library": "cElementTree",
+          "time_ms": 4.635,
+          "throughput_mbs": 615.9,
+          "memory_mb": 21.9,
+          "cpu_ms": 165.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 13.343,
+          "throughput_mbs": 213.9,
+          "memory_mb": 64.5,
+          "cpu_ms": 220.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 22.741,
+          "throughput_mbs": 125.5,
+          "memory_mb": 9.8,
+          "cpu_ms": 185.0
+        }
+      ],
+      "100MB": [
+        {
+          "library": "quick-xml",
+          "time_ms": 62.168,
+          "throughput_mbs": 1677.3,
+          "memory_mb": 106.2,
+          "cpu_ms": 100.0
+        },
+        {
+          "library": "pugixml",
+          "time_ms": 130.042,
+          "throughput_mbs": 801.9,
+          "memory_mb": 324.3,
+          "cpu_ms": 265.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 195.183,
+          "throughput_mbs": 534.2,
+          "memory_mb": 423.4,
+          "cpu_ms": 335.0
+        },
+        {
+          "library": "roxmltree",
+          "time_ms": 294.129,
+          "throughput_mbs": 354.5,
+          "memory_mb": 332.6,
+          "cpu_ms": 330.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 674.992,
+          "throughput_mbs": 154.5,
+          "memory_mb": 932.0,
+          "cpu_ms": 1310.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 771.574,
+          "throughput_mbs": 135.1,
+          "memory_mb": 639.8,
+          "cpu_ms": 2135.0
+        },
+        {
+          "library": "cElementTree",
+          "time_ms": 963.484,
+          "throughput_mbs": 108.2,
+          "memory_mb": 513.9,
+          "cpu_ms": 1095.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 1002.636,
+          "throughput_mbs": 108.3,
+          "memory_mb": 1289.3,
+          "cpu_ms": 1640.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 1169.72,
+          "throughput_mbs": 89.1,
+          "memory_mb": 164.4,
+          "cpu_ms": 1230.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 4182.336,
+          "throughput_mbs": 26.0,
+          "memory_mb": 1425.0,
+          "cpu_ms": 11180.0
+        }
+      ],
+      "10MB": [
+        {
+          "library": "quick-xml",
+          "time_ms": 7.658,
+          "throughput_mbs": 3815.3,
+          "memory_mb": 31.1,
+          "cpu_ms": 35.0
+        },
+        {
+          "library": "pugixml",
+          "time_ms": 27.228,
+          "throughput_mbs": 1073.1,
+          "memory_mb": 73.3,
+          "cpu_ms": 90.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 43.773,
+          "throughput_mbs": 667.5,
+          "memory_mb": 102.0,
+          "cpu_ms": 115.0
+        },
+        {
+          "library": "roxmltree",
+          "time_ms": 48.061,
+          "throughput_mbs": 607.9,
+          "memory_mb": 83.2,
+          "cpu_ms": 145.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 92.692,
+          "throughput_mbs": 114.1,
+          "memory_mb": 144.2,
+          "cpu_ms": 520.0
+        },
+        {
+          "library": "cElementTree",
+          "time_ms": 112.561,
+          "throughput_mbs": 259.6,
+          "memory_mb": 105.2,
+          "cpu_ms": 510.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 115.934,
+          "throughput_mbs": 252.0,
+          "memory_mb": 138.3,
+          "cpu_ms": 620.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 185.096,
+          "throughput_mbs": 157.8,
+          "memory_mb": 208.8,
+          "cpu_ms": 1045.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 259.285,
+          "throughput_mbs": 112.7,
+          "memory_mb": 39.0,
+          "cpu_ms": 585.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 398.459,
+          "throughput_mbs": 26.5,
+          "memory_mb": 408.0,
+          "cpu_ms": 5600.0
+        }
+      ],
+      "1KB": [
+        {
+          "library": "pugixml",
+          "time_ms": 0.001,
+          "throughput_mbs": 1977.9,
+          "memory_mb": 3.7,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 0.001,
+          "throughput_mbs": 989.0,
+          "memory_mb": 3.5,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "quick-xml",
+          "time_ms": 0.002,
+          "throughput_mbs": 659.3,
+          "memory_mb": 1.9,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "roxmltree",
+          "time_ms": 0.004,
+          "throughput_mbs": 282.6,
+          "memory_mb": 2.0,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 0.01,
+          "throughput_mbs": 98.9,
+          "memory_mb": 17.4,
+          "cpu_ms": 30.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 0.013,
+          "throughput_mbs": 79.1,
+          "memory_mb": 5.7,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "cElementTree",
+          "time_ms": 0.015,
+          "throughput_mbs": 65.9,
+          "memory_mb": 16.5,
+          "cpu_ms": 95.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 0.017,
+          "throughput_mbs": 59.9,
+          "memory_mb": 40.2,
+          "cpu_ms": 40.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 0.019,
+          "throughput_mbs": 50.7,
+          "memory_mb": 6.5,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 0.091,
+          "throughput_mbs": 10.8,
+          "memory_mb": 65.6,
+          "cpu_ms": 115.0
+        }
+      ],
+      "1MB": [
+        {
+          "library": "quick-xml",
+          "time_ms": 2.949,
+          "throughput_mbs": 8288.1,
+          "memory_mb": 26.4,
+          "cpu_ms": 15.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 7.796,
+          "throughput_mbs": 132.0,
+          "memory_mb": 29.9,
+          "cpu_ms": 180.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 17.091,
+          "throughput_mbs": 1430.3,
+          "memory_mb": 61.8,
+          "cpu_ms": 185.0
+        },
+        {
+          "library": "pugixml",
+          "time_ms": 19.553,
+          "throughput_mbs": 1250.2,
+          "memory_mb": 53.9,
+          "cpu_ms": 50.0
+        },
+        {
+          "library": "roxmltree",
+          "time_ms": 27.041,
+          "throughput_mbs": 904.0,
+          "memory_mb": 36.5,
+          "cpu_ms": 65.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 34.13,
+          "throughput_mbs": 716.3,
+          "memory_mb": 78.2,
+          "cpu_ms": 75.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 39.428,
+          "throughput_mbs": 26.1,
+          "memory_mb": 191.1,
+          "cpu_ms": 1580.0
+        },
+        {
+          "library": "cElementTree",
+          "time_ms": 43.944,
+          "throughput_mbs": 556.3,
+          "memory_mb": 69.3,
+          "cpu_ms": 275.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 151.007,
+          "throughput_mbs": 161.9,
+          "memory_mb": 184.7,
+          "cpu_ms": 560.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 192.328,
+          "throughput_mbs": 127.1,
+          "memory_mb": 30.4,
+          "cpu_ms": 350.0
+        }
+      ],
+      "other": [
+        {
+          "library": "encoding/xml",
+          "time_ms": 0.017,
+          "throughput_mbs": 588231.9,
+          "memory_mb": 12.5,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "quick-xml",
+          "time_ms": 16.783,
+          "throughput_mbs": 595.8,
+          "memory_mb": 11.8,
+          "cpu_ms": 80.0
+        },
+        {
+          "library": "pugixml",
+          "time_ms": 18.522,
+          "throughput_mbs": 539.9,
+          "memory_mb": 51.1,
+          "cpu_ms": 100.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 22.385,
+          "throughput_mbs": 446.7,
+          "memory_mb": 64.7,
+          "cpu_ms": 120.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 142.356,
+          "throughput_mbs": 70.2,
+          "memory_mb": 165.4,
+          "cpu_ms": 780.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 511.088,
+          "throughput_mbs": 19.6,
+          "memory_mb": 493.5,
+          "cpu_ms": 6920.0
+        }
+      ]
+    },
+    "XPath Query": {
+      "100KB": [
+        {
+          "library": "pugixml",
+          "time_ms": 0.032,
+          "throughput_mbs": 89197.9,
+          "memory_mb": 9.7,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 0.124,
+          "throughput_mbs": 787.9,
+          "memory_mb": 6.9,
+          "cpu_ms": 10.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 0.17,
+          "throughput_mbs": 574.7,
+          "memory_mb": 18.6,
+          "cpu_ms": 40.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 0.482,
+          "throughput_mbs": 5921.9,
+          "memory_mb": 50.5,
+          "cpu_ms": 60.0
+        }
+      ],
+      "100MB": [
+        {
+          "library": "pugixml",
+          "time_ms": 52.027,
+          "throughput_mbs": 2004.3,
+          "memory_mb": 349.8,
+          "cpu_ms": 320.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 423.58,
+          "throughput_mbs": 246.2,
+          "memory_mb": 553.4,
+          "cpu_ms": 1730.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 557.433,
+          "throughput_mbs": 194.8,
+          "memory_mb": 1335.1,
+          "cpu_ms": 2060.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 568.218,
+          "throughput_mbs": 191.1,
+          "memory_mb": 1658.5,
+          "cpu_ms": 3050.0
+        }
+      ],
+      "10MB": [
+        {
+          "library": "pugixml",
+          "time_ms": 2.459,
+          "throughput_mbs": 11881.8,
+          "memory_mb": 75.2,
+          "cpu_ms": 75.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 22.846,
+          "throughput_mbs": 1278.9,
+          "memory_mb": 175.7,
+          "cpu_ms": 380.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 30.539,
+          "throughput_mbs": 346.2,
+          "memory_mb": 170.3,
+          "cpu_ms": 370.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 35.924,
+          "throughput_mbs": 294.3,
+          "memory_mb": 151.1,
+          "cpu_ms": 350.0
+        }
+      ],
+      "1KB": [
+        {
+          "library": "pugixml",
+          "time_ms": 0.0,
+          "throughput_mbs": 0,
+          "memory_mb": 3.8,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 0.005,
+          "throughput_mbs": 219.8,
+          "memory_mb": 5.8,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 0.006,
+          "throughput_mbs": 164.8,
+          "memory_mb": 17.5,
+          "cpu_ms": 30.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 0.007,
+          "throughput_mbs": 152.1,
+          "memory_mb": 37.7,
+          "cpu_ms": 40.0
+        }
+      ],
+      "1MB": [
+        {
+          "library": "pugixml",
+          "time_ms": 0.306,
+          "throughput_mbs": 79888.3,
+          "memory_mb": 54.1,
+          "cpu_ms": 45.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 2.479,
+          "throughput_mbs": 415.0,
+          "memory_mb": 21.8,
+          "cpu_ms": 60.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 2.779,
+          "throughput_mbs": 370.2,
+          "memory_mb": 30.5,
+          "cpu_ms": 90.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 3.074,
+          "throughput_mbs": 7952.4,
+          "memory_mb": 132.2,
+          "cpu_ms": 235.0
+        }
+      ],
+      "other": [
+        {
+          "library": "pugixml",
+          "time_ms": 6.858,
+          "throughput_mbs": 1458.1,
+          "memory_mb": 61.3,
+          "cpu_ms": 60.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 49.074,
+          "throughput_mbs": 203.8,
+          "memory_mb": 155.5,
+          "cpu_ms": 430.0
+        }
+      ]
+    },
+    "Serialize": {
+      "100KB": [
+        {
+          "library": "libxml2",
+          "time_ms": 0.151,
+          "throughput_mbs": 18902.9,
+          "memory_mb": 12.2,
+          "cpu_ms": 15.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 0.212,
+          "throughput_mbs": 460.9,
+          "memory_mb": 18.8,
+          "cpu_ms": 40.0
+        },
+        {
+          "library": "quick-xml",
+          "time_ms": 0.633,
+          "throughput_mbs": 4509.2,
+          "memory_mb": 11.0,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 1.138,
+          "throughput_mbs": 2508.2,
+          "memory_mb": 12.9,
+          "cpu_ms": 15.0
+        },
+        {
+          "library": "pugixml",
+          "time_ms": 1.339,
+          "throughput_mbs": 2130.9,
+          "memory_mb": 12.9,
+          "cpu_ms": 10.0
+        },
+        {
+          "library": "cElementTree",
+          "time_ms": 2.227,
+          "throughput_mbs": 43.9,
+          "memory_mb": 16.6,
+          "cpu_ms": 320.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 2.297,
+          "throughput_mbs": 42.5,
+          "memory_mb": 79.0,
+          "cpu_ms": 340.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 7.88,
+          "throughput_mbs": 362.2,
+          "memory_mb": 26.4,
+          "cpu_ms": 115.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 11.824,
+          "throughput_mbs": 241.4,
+          "memory_mb": 123.9,
+          "cpu_ms": 205.0
+        }
+      ],
+      "100MB": [
+        {
+          "library": "quick-xml",
+          "time_ms": 87.029,
+          "throughput_mbs": 1198.2,
+          "memory_mb": 460.9,
+          "cpu_ms": 310.0
+        },
+        {
+          "library": "pugixml",
+          "time_ms": 146.411,
+          "throughput_mbs": 712.2,
+          "memory_mb": 481.0,
+          "cpu_ms": 415.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 154.8,
+          "throughput_mbs": 673.6,
+          "memory_mb": 498.5,
+          "cpu_ms": 495.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 227.3,
+          "throughput_mbs": 458.8,
+          "memory_mb": 994.1,
+          "cpu_ms": 1535.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 320.705,
+          "throughput_mbs": 325.1,
+          "memory_mb": 1191.8,
+          "cpu_ms": 2260.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 384.552,
+          "throughput_mbs": 282.3,
+          "memory_mb": 1506.9,
+          "cpu_ms": 1940.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 723.861,
+          "throughput_mbs": 144.1,
+          "memory_mb": 815.8,
+          "cpu_ms": 3305.0
+        },
+        {
+          "library": "cElementTree",
+          "time_ms": 2518.249,
+          "throughput_mbs": 43.1,
+          "memory_mb": 1024.9,
+          "cpu_ms": 4400.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 3254.325,
+          "throughput_mbs": 33.4,
+          "memory_mb": 1810.3,
+          "cpu_ms": 12890.0
+        }
+      ],
+      "10MB": [
+        {
+          "library": "quick-xml",
+          "time_ms": 14.767,
+          "throughput_mbs": 1978.6,
+          "memory_mb": 104.5,
+          "cpu_ms": 60.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 18.17,
+          "throughput_mbs": 1608.0,
+          "memory_mb": 140.9,
+          "cpu_ms": 245.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 26.566,
+          "throughput_mbs": 1099.8,
+          "memory_mb": 118.6,
+          "cpu_ms": 145.0
+        },
+        {
+          "library": "pugixml",
+          "time_ms": 30.574,
+          "throughput_mbs": 955.6,
+          "memory_mb": 110.7,
+          "cpu_ms": 120.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 33.925,
+          "throughput_mbs": 311.6,
+          "memory_mb": 166.0,
+          "cpu_ms": 350.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 132.642,
+          "throughput_mbs": 220.3,
+          "memory_mb": 370.6,
+          "cpu_ms": 830.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 136.223,
+          "throughput_mbs": 214.5,
+          "memory_mb": 202.5,
+          "cpu_ms": 835.0
+        },
+        {
+          "library": "cElementTree",
+          "time_ms": 237.122,
+          "throughput_mbs": 44.6,
+          "memory_mb": 116.8,
+          "cpu_ms": 1440.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 287.806,
+          "throughput_mbs": 36.7,
+          "memory_mb": 392.4,
+          "cpu_ms": 3920.0
+        }
+      ],
+      "1KB": [
+        {
+          "library": "pugixml",
+          "time_ms": 0.001,
+          "throughput_mbs": 989.0,
+          "memory_mb": 3.6,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 0.001,
+          "throughput_mbs": 989.0,
+          "memory_mb": 3.5,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "quick-xml",
+          "time_ms": 0.001,
+          "throughput_mbs": 989.0,
+          "memory_mb": 1.9,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 0.003,
+          "throughput_mbs": 395.6,
+          "memory_mb": 17.6,
+          "cpu_ms": 20.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 0.004,
+          "throughput_mbs": 282.6,
+          "memory_mb": 5.8,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 0.013,
+          "throughput_mbs": 76.1,
+          "memory_mb": 6.6,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 0.014,
+          "throughput_mbs": 70.6,
+          "memory_mb": 44.7,
+          "cpu_ms": 45.0
+        },
+        {
+          "library": "cElementTree",
+          "time_ms": 0.028,
+          "throughput_mbs": 35.3,
+          "memory_mb": 16.6,
+          "cpu_ms": 100.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 0.044,
+          "throughput_mbs": 22.5,
+          "memory_mb": 60.9,
+          "cpu_ms": 55.0
+        }
+      ],
+      "1MB": [
+        {
+          "library": "libxml2",
+          "time_ms": 1.644,
+          "throughput_mbs": 14865.2,
+          "memory_mb": 62.0,
+          "cpu_ms": 80.0
+        },
+        {
+          "library": "lxml",
+          "time_ms": 2.447,
+          "throughput_mbs": 420.4,
+          "memory_mb": 32.5,
+          "cpu_ms": 80.0
+        },
+        {
+          "library": "quick-xml",
+          "time_ms": 10.229,
+          "throughput_mbs": 2389.9,
+          "memory_mb": 77.2,
+          "cpu_ms": 35.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 18.505,
+          "throughput_mbs": 1321.1,
+          "memory_mb": 83.3,
+          "cpu_ms": 105.0
+        },
+        {
+          "library": "cElementTree",
+          "time_ms": 22.017,
+          "throughput_mbs": 46.7,
+          "memory_mb": 25.5,
+          "cpu_ms": 550.0
+        },
+        {
+          "library": "pugixml",
+          "time_ms": 22.703,
+          "throughput_mbs": 1076.8,
+          "memory_mb": 79.4,
+          "cpu_ms": 85.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 25.262,
+          "throughput_mbs": 40.7,
+          "memory_mb": 138.6,
+          "cpu_ms": 940.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 86.861,
+          "throughput_mbs": 281.4,
+          "memory_mb": 148.2,
+          "cpu_ms": 455.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 113.068,
+          "throughput_mbs": 216.2,
+          "memory_mb": 283.4,
+          "cpu_ms": 550.0
+        }
+      ],
+      "other": [
+        {
+          "library": "encoding/xml",
+          "time_ms": 0.007,
+          "throughput_mbs": 1428563.1,
+          "memory_mb": 12.3,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "quick-xml",
+          "time_ms": 16.567,
+          "throughput_mbs": 603.6,
+          "memory_mb": 83.8,
+          "cpu_ms": 130.0
+        },
+        {
+          "library": "pugixml",
+          "time_ms": 17.628,
+          "throughput_mbs": 567.3,
+          "memory_mb": 77.6,
+          "cpu_ms": 110.0
+        },
+        {
+          "library": "RapidXML",
+          "time_ms": 18.16,
+          "throughput_mbs": 550.7,
+          "memory_mb": 90.1,
+          "cpu_ms": 120.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 39.182,
+          "throughput_mbs": 255.2,
+          "memory_mb": 155.7,
+          "cpu_ms": 410.0
+        },
+        {
+          "library": "fast-xml-parser",
+          "time_ms": 166.281,
+          "throughput_mbs": 60.1,
+          "memory_mb": 373.4,
+          "cpu_ms": 2820.0
+        }
+      ]
+    },
+    "SAX/Stream": {
+      "100KB": [
+        {
+          "library": "quick-xml",
+          "time_ms": 0.346,
+          "throughput_mbs": 8249.5,
+          "memory_mb": 4.8,
+          "cpu_ms": 5.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 0.506,
+          "throughput_mbs": 5646.6,
+          "memory_mb": 11.3,
+          "cpu_ms": 15.0
+        },
+        {
+          "library": "Expat",
+          "time_ms": 2.154,
+          "throughput_mbs": 1325.1,
+          "memory_mb": 9.4,
+          "cpu_ms": 20.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 11.476,
+          "throughput_mbs": 248.7,
+          "memory_mb": 58.8,
+          "cpu_ms": 175.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 22.874,
+          "throughput_mbs": 124.8,
+          "memory_mb": 9.8,
+          "cpu_ms": 180.0
+        }
+      ],
+      "100MB": [
+        {
+          "library": "quick-xml",
+          "time_ms": 61.87,
+          "throughput_mbs": 1685.4,
+          "memory_mb": 106.0,
+          "cpu_ms": 100.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 154.351,
+          "throughput_mbs": 675.6,
+          "memory_mb": 213.7,
+          "cpu_ms": 295.0
+        },
+        {
+          "library": "Expat",
+          "time_ms": 253.701,
+          "throughput_mbs": 411.0,
+          "memory_mb": 212.4,
+          "cpu_ms": 395.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 256.414,
+          "throughput_mbs": 406.7,
+          "memory_mb": 184.3,
+          "cpu_ms": 960.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 1167.059,
+          "throughput_mbs": 89.3,
+          "memory_mb": 164.2,
+          "cpu_ms": 1225.0
+        }
+      ],
+      "10MB": [
+        {
+          "library": "quick-xml",
+          "time_ms": 7.813,
+          "throughput_mbs": 3739.3,
+          "memory_mb": 31.1,
+          "cpu_ms": 35.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 21.746,
+          "throughput_mbs": 1343.5,
+          "memory_mb": 63.5,
+          "cpu_ms": 100.0
+        },
+        {
+          "library": "Expat",
+          "time_ms": 41.374,
+          "throughput_mbs": 706.2,
+          "memory_mb": 62.4,
+          "cpu_ms": 150.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 135.111,
+          "throughput_mbs": 216.2,
+          "memory_mb": 108.2,
+          "cpu_ms": 685.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 260.76,
+          "throughput_mbs": 112.0,
+          "memory_mb": 39.1,
+          "cpu_ms": 580.0
+        }
+      ],
+      "1KB": [
+        {
+          "library": "quick-xml",
+          "time_ms": 0.002,
+          "throughput_mbs": 659.3,
+          "memory_mb": 1.9,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 0.005,
+          "throughput_mbs": 219.8,
+          "memory_mb": 5.3,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "Expat",
+          "time_ms": 0.006,
+          "throughput_mbs": 164.8,
+          "memory_mb": 3.7,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 0.019,
+          "throughput_mbs": 53.5,
+          "memory_mb": 6.4,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 0.026,
+          "throughput_mbs": 38.0,
+          "memory_mb": 40.7,
+          "cpu_ms": 40.0
+        }
+      ],
+      "1MB": [
+        {
+          "library": "quick-xml",
+          "time_ms": 2.976,
+          "throughput_mbs": 8214.3,
+          "memory_mb": 26.3,
+          "cpu_ms": 20.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 10.795,
+          "throughput_mbs": 2264.6,
+          "memory_mb": 54.2,
+          "cpu_ms": 60.0
+        },
+        {
+          "library": "Expat",
+          "time_ms": 23.63,
+          "throughput_mbs": 1034.5,
+          "memory_mb": 52.9,
+          "cpu_ms": 85.0
+        },
+        {
+          "library": "System.Xml",
+          "time_ms": 97.699,
+          "throughput_mbs": 250.2,
+          "memory_mb": 102.8,
+          "cpu_ms": 340.0
+        },
+        {
+          "library": "encoding/xml",
+          "time_ms": 190.08,
+          "throughput_mbs": 128.6,
+          "memory_mb": 30.4,
+          "cpu_ms": 350.0
+        }
+      ],
+      "other": [
+        {
+          "library": "encoding/xml",
+          "time_ms": 0.011,
+          "throughput_mbs": 909085.6,
+          "memory_mb": 12.3,
+          "cpu_ms": 0.0
+        },
+        {
+          "library": "quick-xml",
+          "time_ms": 16.869,
+          "throughput_mbs": 592.8,
+          "memory_mb": 11.8,
+          "cpu_ms": 80.0
+        },
+        {
+          "library": "libxml2",
+          "time_ms": 27.579,
+          "throughput_mbs": 362.6,
+          "memory_mb": 35.5,
+          "cpu_ms": 140.0
+        },
+        {
+          "library": "Expat",
+          "time_ms": 42.831,
+          "throughput_mbs": 233.5,
+          "memory_mb": 23.7,
+          "cpu_ms": 220.0
+        }
+      ]
+    }
+  },
+  "rankings": [
+    {
+      "library": "quick-xml",
+      "score": 76.5
+    },
+    {
+      "library": "pugixml",
+      "score": 49.4
+    },
+    {
+      "library": "RapidXML",
+      "score": 26.4
+    },
+    {
+      "library": "libxml2",
+      "score": 24.5
+    },
+    {
+      "library": "lxml",
+      "score": 23.6
+    },
+    {
+      "library": "encoding/xml",
+      "score": 20.6
+    },
+    {
+      "library": "Expat",
+      "score": 16.7
+    },
+    {
+      "library": "roxmltree",
+      "score": 16.4
+    },
+    {
+      "library": "System.Xml",
+      "score": 8.1
+    },
+    {
+      "library": "cElementTree",
+      "score": 6.5
+    },
+    {
+      "library": "fast-xml-parser",
+      "score": 3.5
+    }
+  ]
+};
+
+
+
+// ===================================================================
+// RENDERING — all content is from trusted BENCHMARK_DATA, never user input
+// ===================================================================
+const D = BENCHMARK_DATA;
+let currentSize = "10MB";
+let currentOp = "DOM Parse";
+let sortCol = "time";
+let sortAsc = true;
+
+const langColors = {
+  cpp: "#5b7fff", java: "#ff3c6f", python: "#ffb340",
+  rust: "#ff6e40", csharp: "#b47eff", go: "#00d1b2", js: "#ffe040"
+};
+
+function libColor(name) {
+  const lib = D.libraries.find(l => l.name === name);
+  return lib ? langColors[lib.langClass] : "#888";
+}
+
+function libLang(name) {
+  const lib = D.libraries.find(l => l.name === name);
+  return lib ? lib.lang : "";
+}
+
+function libLangClass(name) {
+  const lib = D.libraries.find(l => l.name === name);
+  return lib ? lib.langClass : "";
+}
+
+function escapeText(s) {
+  const el = document.createElement("span");
+  el.textContent = s;
+  return el.innerHTML;
+}
+
+function renderStats() {
+  const allResults = Object.values(D.results).flatMap(op => Object.values(op).flat());
+  const strip = document.getElementById("stats-strip");
+  const langCount = new Set(D.libraries.map(l => l.lang)).size;
+  const topRanked = (D.rankings && D.rankings[0]) || { library: "N/A", score: 0 };
+
+  const cells = [
+    { label: "Libraries Tested", value: D.meta.lib_count, unit: "", detail: langCount + " languages" },
+    { label: "Operations", value: D.meta.op_count, unit: "", detail: "parse / stream / xpath / serialize" },
+    { label: "File Sizes", value: "5", unit: "", detail: "1KB to 100MB" },
+    { label: "Top Score", value: topRanked.score, unit: "/ 100", detail: topRanked.library },
+  ];
+
+  strip.replaceChildren();
+  cells.forEach(c => {
+    const cell = document.createElement("div");
+    cell.className = "stat-cell";
+
+    const lbl = document.createElement("div");
+    lbl.className = "stat-label";
+    lbl.textContent = c.label;
+
+    const val = document.createElement("div");
+    val.className = "stat-value";
+    val.textContent = c.value;
+    if (c.unit) {
+      const unitSpan = document.createElement("span");
+      unitSpan.className = "unit";
+      unitSpan.textContent = c.unit;
+      val.appendChild(unitSpan);
+    }
+
+    const det = document.createElement("div");
+    det.className = "stat-detail";
+    det.textContent = c.detail;
+
+    cell.append(lbl, val, det);
+    strip.appendChild(cell);
+  });
+}
+
+function renderHeaderMeta() {
+  const meta = document.getElementById("header-meta");
+  meta.replaceChildren();
+  const items = [
+    ["Generated", D.meta.date],
+    ["Runner", D.meta.runner],
+    ["Libraries", String(D.meta.lib_count)],
+    ["Operations", String(D.meta.op_count)],
+  ];
+  items.forEach(([label, value]) => {
+    const div = document.createElement("div");
+    div.className = "meta-item";
+    const strong = document.createElement("strong");
+    strong.textContent = label;
+    div.appendChild(strong);
+    div.append("\u00a0 " + value);
+    meta.appendChild(div);
+  });
+}
+
+function renderPodium() {
+  const rankings = D.rankings || [];
+  const top3 = rankings.slice(0, 3);
+  const podium = document.getElementById("podium");
+  podium.replaceChildren();
+
+  const order = [
+    { data: top3[1], cls: "podium-2nd", rank: 2 },
+    { data: top3[0], cls: "podium-1st", rank: 1 },
+    { data: top3[2], cls: "podium-3rd", rank: 3 },
+  ];
+
+  order.forEach(({ data, cls, rank }) => {
+    if (!data) return;
+    const slot = document.createElement("div");
+    slot.className = "podium-slot " + cls;
+
+    const nameEl = document.createElement("div");
+    nameEl.className = "podium-name";
+    nameEl.textContent = data.library + " ";
+    const badge = document.createElement("span");
+    badge.className = "lang-badge lang-" + libLangClass(data.library);
+    badge.textContent = libLang(data.library);
+    nameEl.appendChild(badge);
+
+    const speedEl = document.createElement("div");
+    speedEl.className = "podium-speed";
+    speedEl.textContent = "Score: " + data.score + " / 100";
+
+    const barEl = document.createElement("div");
+    barEl.className = "podium-bar";
+    barEl.textContent = rank;
+
+    slot.append(nameEl, speedEl, barEl);
+    podium.appendChild(slot);
+  });
+}
+
+function renderScoreExplainer() {
+  const el = document.getElementById("score-explainer");
+  el.replaceChildren();
+
+  const render = (tex, displayMode) => {
+    const span = document.createElement("span");
+    katex.render(tex, span, { displayMode, throwOnError: false });
+    return span;
+  };
+
+  // Intro
+  const p1 = document.createElement("p");
+  const s1 = document.createElement("strong");
+  s1.textContent = "How is the score calculated?";
+  p1.appendChild(s1);
+  p1.append(" For each operation and file size, we compute the relative speed of each library:");
+  el.appendChild(p1);
+
+  // Relative speed formula
+  const f1 = document.createElement("div");
+  f1.className = "formula";
+  f1.appendChild(render("r_{\\,i} = \\frac{t_{\\min}}{t_{\\,i}}", true));
+  el.appendChild(f1);
+
+  const p2 = document.createElement("p");
+  p2.append("where ");
+  p2.appendChild(render("r_i = 1", false));
+  p2.append(" means fastest, ");
+  p2.appendChild(render("r_i = 0.5", false));
+  p2.append(" means twice as slow. The final score is a weighted average:");
+  el.appendChild(p2);
+
+  // Score formula
+  const f2 = document.createElement("div");
+  f2.className = "formula";
+  f2.appendChild(render("\\text{score} = \\frac{\\displaystyle\\sum_{j} \\, r_{\\,j} \\;\\cdot\\; w_j}{\\displaystyle\\sum_{j} \\, w_j} \\;\\times\\; 100", true));
+  el.appendChild(f2);
+
+  // Weight formula
+  const p3 = document.createElement("p");
+  p3.append("where each weight combines operation importance and file size:");
+  el.appendChild(p3);
+
+  const f3 = document.createElement("div");
+  f3.className = "formula";
+  f3.appendChild(render("w_j = w_{\\text{op}} \\;\\cdot\\; \\log_2(\\text{file\\_size})", true));
+  el.appendChild(f3);
+
+  const p4 = document.createElement("p");
+  p4.append("Larger files weigh exponentially more (");
+  p4.appendChild(render("\\log_2", false));
+  p4.append(" scale) because real-world performance matters more than micro-benchmarks. Libraries are ");
+  const b = document.createElement("strong");
+  b.textContent = "not penalized";
+  p4.appendChild(b);
+  p4.append(" for unsupported operations.");
+  el.appendChild(p4);
+
+  // Weights table
+  const wDiv = document.createElement("div");
+  wDiv.className = "score-weights";
+  const weights = [
+    ["DOM Parse", "w_{\\text{op}} = 3"],
+    ["SAX/Stream", "w_{\\text{op}} = 2"],
+    ["XPath", "w_{\\text{op}} = 1.5"],
+    ["Serialize", "w_{\\text{op}} = 1"],
+  ];
+  weights.forEach(([name, tex]) => {
+    const s = document.createElement("span");
+    s.append(name + " ");
+    s.appendChild(render(tex, false));
+    wDiv.appendChild(s);
+  });
+  el.appendChild(wDiv);
+}
+
+function renderPills(containerId, items, activeItem, onClick) {
+  const container = document.getElementById(containerId);
+  container.replaceChildren();
+  items.forEach(item => {
+    const btn = document.createElement("button");
+    btn.className = "pill" + (item === activeItem ? " active" : "");
+    btn.textContent = item;
+    btn.addEventListener("click", () => onClick(item));
+    container.appendChild(btn);
+  });
+}
+
+function renderSizeFilters() {
+  renderPills("size-filters", D.sizes, currentSize, s => {
+    currentSize = s;
+    renderSizeFilters();
+    renderCharts();
+    renderTable();
+  });
+}
+
+function renderOpFilters() {
+  renderPills("op-filters", D.operations, currentOp, op => {
+    currentOp = op;
+    renderOpFilters();
+    renderCharts();
+    renderTable();
+  });
+}
+
+let charts = {};
+
+function renderCharts() {
+  const rows = D.results[currentOp]?.[currentSize] || [];
+  const labels = rows.map(r => r.library);
+  const colors = rows.map(r => libColor(r.library));
+  const colorsAlpha = colors.map(c => c + "cc");
+
+  const baseOpts = {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#111722ee',
+        titleFont: { family: "'DM Mono', monospace", size: 12 },
+        bodyFont: { family: "'DM Mono', monospace", size: 11 },
+        borderColor: '#1c2536',
+        borderWidth: 1,
+        padding: 10,
+        cornerRadius: 6,
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: '#1c253640' },
+        ticks: { color: '#4a5976', font: { family: "'DM Mono', monospace", size: 10 } },
+      },
+      y: {
+        grid: { display: false },
+        ticks: { color: '#7a8ba8', font: { family: "'Instrument Sans', sans-serif", size: 12, weight: 500 } },
+      }
+    },
+    animation: { duration: 600, easing: 'easeOutQuart' }
+  };
+
+  function makeDataset(data) {
+    return [{ data, backgroundColor: colorsAlpha, borderColor: colors, borderWidth: 1, borderRadius: 3, barPercentage: 0.7 }];
+  }
+
+  function makeChart(id, key, data, xTitle) {
+    if (charts[key]) charts[key].destroy();
+    charts[key] = new Chart(document.getElementById(id), {
+      type: 'bar',
+      data: { labels, datasets: makeDataset(data) },
+      options: {
+        ...baseOpts,
+        scales: {
+          ...baseOpts.scales,
+          x: { ...baseOpts.scales.x, title: { display: true, text: xTitle, color: '#4a5976', font: { family: "'DM Mono', monospace", size: 10 } } }
+        }
+      }
+    });
+  }
+
+  makeChart("chart-parse-time", "parseTime", rows.map(r => r.time_ms), "ms");
+  makeChart("chart-throughput", "throughput", rows.map(r => r.throughput_mbs), "MB/s");
+  makeChart("chart-memory", "memory", rows.map(r => r.memory_mb), "MB");
+  makeChart("chart-cpu", "cpu", rows.map(r => r.cpu_ms), "ms");
+}
+
+function renderTable() {
+  const rows = D.results[currentOp]?.[currentSize] || [];
+  const sortKey = { rank: "time_ms", library: "library", language: "library", time: "time_ms", throughput: "throughput_mbs", memory: "memory_mb", cpu: "cpu_ms" }[sortCol] || "time_ms";
+
+  const sorted = [...rows].sort((a, b) => {
+    if (sortKey === "library") return sortAsc ? a[sortKey].localeCompare(b[sortKey]) : b[sortKey].localeCompare(a[sortKey]);
+    return sortAsc ? a[sortKey] - b[sortKey] : b[sortKey] - a[sortKey];
+  });
+
+  const maxTime = Math.max(...sorted.map(r => r.time_ms));
+  const tbody = document.getElementById("results-body");
+  tbody.replaceChildren();
+
+  sorted.forEach((r, i) => {
+    const rank = i + 1;
+    const tr = document.createElement("tr");
+    const pct = (r.time_ms / maxTime * 100).toFixed(0);
+
+    // Rank cell
+    const tdRank = document.createElement("td");
+    if (rank <= 3) {
+      const medal = document.createElement("span");
+      medal.className = "rank-medal rank-" + rank;
+      medal.textContent = rank;
+      tdRank.appendChild(medal);
+    } else {
+      tdRank.textContent = rank;
+    }
+
+    // Library cell
+    const tdLib = document.createElement("td");
+    tdLib.textContent = r.library + " ";
+    const badge = document.createElement("span");
+    badge.className = "lang-badge lang-" + libLangClass(r.library);
+    badge.textContent = libLang(r.library);
+    tdLib.appendChild(badge);
+
+    // Language cell
+    const tdLang = document.createElement("td");
+    tdLang.textContent = libLang(r.library);
+
+    // Time cell with bar
+    const tdTime = document.createElement("td");
+    tdTime.className = "bar-cell";
+    const bar = document.createElement("span");
+    bar.className = "bar-bg";
+    bar.style.width = pct + "%";
+    bar.style.background = libColor(r.library);
+    const val = document.createElement("span");
+    val.className = "bar-value";
+    val.textContent = r.time_ms.toFixed(3);
+    tdTime.append(bar, val);
+
+    // Throughput
+    const tdTp = document.createElement("td");
+    tdTp.textContent = r.throughput_mbs.toLocaleString() + " MB/s";
+
+    // Memory
+    const tdMem = document.createElement("td");
+    tdMem.textContent = r.memory_mb;
+
+    // CPU
+    const tdCpu = document.createElement("td");
+    tdCpu.textContent = r.cpu_ms.toFixed(3);
+
+    tr.append(tdRank, tdLib, tdLang, tdTime, tdTp, tdMem, tdCpu);
+    tbody.appendChild(tr);
+  });
+
+  document.querySelectorAll("#results-table thead th").forEach(th => {
+    th.classList.remove("sorted-asc", "sorted-desc");
+    if (th.dataset.sort === sortCol) {
+      th.classList.add(sortAsc ? "sorted-asc" : "sorted-desc");
+    }
+  });
+}
+
+document.querySelectorAll("#results-table thead th").forEach(th => {
+  th.addEventListener("click", () => {
+    const col = th.dataset.sort;
+    if (sortCol === col) { sortAsc = !sortAsc; }
+    else { sortCol = col; sortAsc = col === "library" || col === "language"; }
+    renderTable();
+  });
+});
+
+renderHeaderMeta();
+renderStats();
+renderPodium();
+// KaTeX is deferred — render formulas once it's loaded
+if (typeof katex !== "undefined") renderScoreExplainer();
+else document.querySelector('script[src*="katex"]').addEventListener("load", renderScoreExplainer);
+renderSizeFilters();
+renderOpFilters();
+renderCharts();
+renderTable();
+</script>
+
+</body>
+</html>
